@@ -2,15 +2,15 @@
 # Playwright E2E Tests
 #
 # PURPOSE:
-#   Runs the full Playwright test suite against the deployed production
-#   environment on every push to main. Uploads the HTML report as an artifact
-#   so results can be reviewed directly in the GitHub Actions UI.
+#   Runs the full Playwright test suite on every push to main and uploads the
+#   HTML report as an artifact so results can be reviewed from the Actions UI.
 #
-# TRIGGER: push to main
+# TRIGGER: push to main (plus manual runs via workflow_dispatch)
 #
 # NOTES:
-#   - Tests run against https://eventhub.rahulshettyacademy.com (live site)
-#   - Chromium only (as configured in playwright.config.ts)
+#   - Tests run against the baseURL in playwright.config.ts (live site)
+#   - Browsers installed match the projects in playwright.config.ts
+#   - The job fails if any test fails; the report is uploaded either way
 #   - HTML report is retained for 30 days as a downloadable artifact
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -23,61 +23,50 @@ on:
   # Allow manual runs from the GitHub Actions UI
   workflow_dispatch:
 
+# Each push to main gets its own complete run and report.
 concurrency:
   group: playwright-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
-env:
-  NODE_VERSION: '21.7.1'
+permissions:
+  contents: read
 
 jobs:
-
-  # ╔═══════════════════════════════════════════════════════════════════════════
-  # ║  Playwright Tests
-  # ║  Installs dependencies, runs all specs, and uploads the HTML report.
-  # ╚═══════════════════════════════════════════════════════════════════════════
   playwright:
     name: Run Playwright Tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
-      # ── Checkout ─────────────────────────────────────────────────────────────
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # ── Node.js setup ─────────────────────────────────────────────────────────
-      - name: Setup Node.js ${{ env.NODE_VERSION }}
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
+          node-version: lts/*
+          cache: npm
           cache-dependency-path: package-lock.json
 
-      # ── Install root dependencies ────────────────────────────────────────────
       - name: Install dependencies
         run: npm ci
 
-      # ── Install Playwright browsers ──────────────────────────────────────────
-      # Only installs Chromium (--with-deps installs OS-level dependencies too)
+      # Installs every browser used by the projects in playwright.config.ts,
+      # plus the OS-level dependencies they need.
       - name: Install Playwright browsers
-        run: npx playwright install chromium --with-deps
+        run: npx playwright install --with-deps
 
-      # ── Run all Playwright tests ─────────────────────────────────────────────
-      # Tests run against the live site defined in playwright.config.ts.
-      # --reporter=html,line gives a browsable HTML report + inline line output.
-      # `|| true` ensures the artifact upload step always runs even if tests fail.
+      # CI=true is set automatically by GitHub Actions.
+      # html -> playwright-report/ (uploaded below); line -> readable job log.
       - name: Run Playwright tests
         run: npx playwright test --reporter=html,line
-        continue-on-error: true
 
-      # ── Upload HTML report as artifact ───────────────────────────────────────
-      # The report is generated in playwright-report/ by the html reporter.
-      # Retained for 30 days so the team can review results after a run.
+      # Runs even when tests fail, so the report is always available.
       - name: Upload Playwright HTML report
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: playwright-report-${{ github.run_id }}
+          name: playwright-report
           path: playwright-report/
           retention-days: 30
+          if-no-files-found: warn
