@@ -45,7 +45,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          # Pinned: lts/* resolved to Node 26, where Playwright 1.58 hung unpacking browsers.
+          node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
 
@@ -56,6 +57,7 @@ jobs:
       # plus the OS-level dependencies they need.
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
+        timeout-minutes: 10
 
       # CI=true is set automatically by GitHub Actions.
       # html -> playwright-report/ (uploaded below); line -> readable job log.
