@@ -2,8 +2,8 @@
 # CD – Production Deployment
 #
 # PURPOSE:
-#   Deploys the EventHub monorepo to the Ubuntu production server after every
-#   merge to `main`. Also triggerable manually from the GitHub UI.
+#   Deploys the EventHub monorepo to the Ubuntu production server.
+#   Manual trigger only (Actions tab → Deploy – Production → Run workflow).
 #
 # PIPELINE:
 #   pre-deploy-checks  → Reuses ci.yml (backend + frontend checks + drift check)
@@ -33,11 +33,8 @@
 name: Deploy – Production
 
 on:
-  # Auto-deploy when code is merged (pushed) to main
-  push:
-    branches: [main]
-
-  # Allow on-demand deploys from the GitHub Actions UI
+  # Manual-only: start from the GitHub Actions UI (Run workflow).
+  # Automatic deploy on push to main is disabled until the server secrets are configured.
   workflow_dispatch:
 
 # IMPORTANT: cancel-in-progress MUST be false for deployments.
