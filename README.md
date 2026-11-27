@@ -94,6 +94,32 @@ npm run dev
 
 ---
 
+## Run Playwright Tests in Docker
+
+The only thing you need is [Docker](https://docs.docker.com/get-docker/). You don't need Node, npm or any browsers on your machine. The tests run against the live site configured in `playwright.config.ts`, so you don't need to start the database, backend or frontend either.
+
+```bash
+git clone https://github.com/shibinkk27/CICD.git
+cd CICD
+docker compose run --rm --build playwright
+```
+
+- The first run builds the image from the official `mcr.microsoft.com/playwright` image. Later runs reuse the cached layers.
+- The command's exit code is non-zero if any test fails, so you can also use it in scripts and CI.
+- The HTML report is written to `./playwright-report/`. Open `playwright-report/index.html` in a browser. Traces, screenshots and videos for failed tests go to `./test-results/`.
+- `tests/` and `playwright.config.ts` are mounted into the container, so you can edit tests without rebuilding the image.
+
+Pass Playwright arguments after the service name. They replace the default `--reporter=html,line`:
+
+```bash
+docker compose run --rm --build playwright tests/booking-management.spec.js --reporter=line
+docker compose run --rm --build playwright -g "cancel" --reporter=line
+```
+
+> When you upgrade `@playwright/test`, bump the image tag in `Dockerfile` to the same version.
+
+---
+
 ## Root Scripts
 
 | Script | Description |

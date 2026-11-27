@@ -1,0 +1,22 @@
+# Run the Playwright suite in Docker — no Node or browsers needed on the host:
+#
+#   docker compose run --rm --build playwright
+#
+# Extra Playwright args go after the service name (they replace the default
+# reporter flags), e.g.:
+#   docker compose run --rm --build playwright tests/booking-management.spec.js --reporter=line
+#
+# Results are written back to ./playwright-report and ./test-results.
+services:
+  playwright:
+    build: .
+    image: eventhub-playwright
+    init: true        # reap Chromium child processes properly
+    ipc: host         # recommended by Playwright: avoids Chromium OOM crashes in /dev/shm
+    volumes:
+      # Live test sources (read-only): edit tests without rebuilding.
+      - ./tests:/app/tests:ro
+      - ./playwright.config.ts:/app/playwright.config.ts:ro
+      # Artifacts back to the host.
+      - ./playwright-report:/app/playwright-report
+      - ./test-results:/app/test-results

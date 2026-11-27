@@ -1,0 +1,15 @@
+# Only package*.json, playwright.config.ts and tests/ are needed in the image.
+node_modules
+**/node_modules
+.git
+.github
+.claude
+backend
+frontend
+docs
+playwright-report
+test-results
+*.log
+.env
+**/.env
+.DS_Store
